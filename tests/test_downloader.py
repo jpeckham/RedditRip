@@ -53,10 +53,10 @@ def _target(
 ) -> MediaTarget:
     post = RedditPost(
         post_id,
-        "news",
+        "flicks",
         "Great Clip",
         1763164800,
-        f"/r/news/comments/{post_id}/x/",
+        f"/r/flicks/comments/{post_id}/x/",
         {},
     )
     return MediaTarget(
@@ -159,7 +159,7 @@ def test_download_album_filters_images_and_resumes_partial(tmp_path: Path):
 
 def test_native_vreddit_falls_back_to_permalink_and_skip_silent(tmp_path: Path):
     dash = "https://v.redd.it/abc/DASHPlaylist.mpd"
-    perma = "https://www.reddit.com/r/news/comments/p9/x/"
+    perma = "https://www.reddit.com/r/flicks/comments/p9/x/"
     responses = {perma: {"id": "p9", "ext": "mp4", "acodec": "none", "vcodec": "h264"}}
     dl = VideoDownloader(
         Path("ffmpeg"),
@@ -181,7 +181,7 @@ def test_native_vreddit_falls_back_to_permalink_and_skip_silent(tmp_path: Path):
 
 
 def test_native_vreddit_does_not_retry_when_fallback_equals_url(tmp_path: Path):
-    perma = "https://www.reddit.com/r/news/comments/p10/x/"
+    perma = "https://www.reddit.com/r/flicks/comments/p10/x/"
     seen_ydls = []
 
     def factory(opts):
@@ -589,7 +589,7 @@ def test_skip_silent_non_mp4_skips_before_ffmpeg_remux(tmp_path: Path, monkeypat
 
 def test_native_vreddit_does_not_retry_when_active_url_already_fallback(tmp_path: Path):
     dash = "https://v.redd.it/abc/DASHPlaylist.mpd"
-    perma = "https://www.reddit.com/r/news/comments/p11/x/"
+    perma = "https://www.reddit.com/r/flicks/comments/p11/x/"
     stream = "https://v.redd.it/abc/DASH_720.mp4"
     responses = {
         perma: {

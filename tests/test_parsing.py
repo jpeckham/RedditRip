@@ -15,12 +15,12 @@ CST = timezone(timedelta(hours=-6))
 @pytest.mark.parametrize(
     "raw,expected",
     [
-        ("https://www.reddit.com/r/news/", "news"),
-        ("https://old.reddit.com/r/News/new/?sort=new", "news"),
+        ("https://www.reddit.com/r/flicks/", "flicks"),
+        ("https://old.reddit.com/r/Flicks/new/?sort=new", "flicks"),
         ("http://reddit.com/r/Test_Sub_123/top", "test_sub_123"),
-        ("r/news", "news"),
-        ("/r/news/", "news"),
-        ("news", "news"),
+        ("r/flicks", "flicks"),
+        ("/r/flicks/", "flicks"),
+        ("flicks", "flicks"),
     ],
 )
 def test_parse_subreddit_valid(raw, expected):
@@ -31,7 +31,7 @@ def test_parse_subreddit_valid(raw, expected):
     "raw",
     [
         "",
-        "https://example.com/r/news",
+        "https://example.com/r/flicks",
         "https://www.reddit.com/u/someuser/",
         "https://www.reddit.com/",
         "a",

@@ -5,10 +5,10 @@ from redditrip.models import RedditPost
 def _post(raw: dict, post_id: str = "p1", title: str = "Title") -> RedditPost:
     return RedditPost(
         post_id=post_id,
-        subreddit="news",
+        subreddit="flicks",
         title=title,
         created_utc=1763000000,
-        permalink=f"/r/news/comments/{post_id}/title/",
+        permalink=f"/r/flicks/comments/{post_id}/title/",
         raw=raw,
     )
 
@@ -61,7 +61,7 @@ def test_native_vreddit_prefers_dash_then_hls_then_permalink_and_unescapes():
     assert res.target is not None
     assert res.target.is_native_video is True
     assert res.target.url == "https://v.redd.it/vid123/DASHPlaylist.mpd?a=1&b=2"
-    assert res.target.fallback_url == "https://www.reddit.com/r/news/comments/p1/title/"
+    assert res.target.fallback_url == "https://www.reddit.com/r/flicks/comments/p1/title/"
 
     p_hls = _post({
         "is_video": True,
@@ -71,12 +71,12 @@ def test_native_vreddit_prefers_dash_then_hls_then_permalink_and_unescapes():
     res_hls = classify_post(p_hls)
     assert res_hls.target is not None
     assert res_hls.target.url == "https://v.redd.it/vid456/HLSPlaylist.m3u8?x=1&y=2"
-    assert res_hls.target.fallback_url == "https://www.reddit.com/r/news/comments/p1/title/"
+    assert res_hls.target.fallback_url == "https://www.reddit.com/r/flicks/comments/p1/title/"
 
     p_no_manifest = _post({"is_video": True, "url": "https://v.redd.it/vid789"})
     res_no_manifest = classify_post(p_no_manifest)
     assert res_no_manifest.target is not None
-    assert res_no_manifest.target.url == "https://www.reddit.com/r/news/comments/p1/title/"
+    assert res_no_manifest.target.url == "https://www.reddit.com/r/flicks/comments/p1/title/"
     assert res_no_manifest.target.fallback_url is None
 
 
@@ -159,4 +159,4 @@ def test_native_reddit_gif_uses_fallback_url_before_permalink():
     assert res.target is not None
     assert res.target.is_native_video is True
     assert res.target.url == "https://cf.preview.redd.it/samplegif01.gif?width=800&format=mp4&s=abc"
-    assert res.target.fallback_url == "https://www.reddit.com/r/news/comments/p1/title/"
+    assert res.target.fallback_url == "https://www.reddit.com/r/flicks/comments/p1/title/"

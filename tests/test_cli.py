@@ -15,10 +15,10 @@ runner = CliRunner()
 def _post(pid: str, url: str, *, created_utc: int = 1763164800) -> RedditPost:
     return RedditPost(
         pid,
-        "news",
+        "flicks",
         f"Title {pid}",
         created_utc,
-        f"/r/news/comments/{pid}/t/",
+        f"/r/flicks/comments/{pid}/t/",
         {"url": url},
     )
 
@@ -41,7 +41,7 @@ def test_cli_dry_run_does_not_download_and_respects_allowlist(tmp_path: Path, mo
     result = runner.invoke(
         app,
         [
-            "https://www.reddit.com/r/news/",
+            "https://www.reddit.com/r/flicks/",
             "--from",
             "2026-11-01",
             "--to",
@@ -53,7 +53,7 @@ def test_cli_dry_run_does_not_download_and_respects_allowlist(tmp_path: Path, mo
     )
     assert result.exit_code == 0
     assert "p1" in result.stdout
-    sub_dir = tmp_path / "news"
+    sub_dir = tmp_path / "flicks"
     assert not list(sub_dir.glob("*.mp4")) if sub_dir.exists() else True
     assert not (sub_dir / ARCHIVE_FILENAME).exists()
 
@@ -86,7 +86,7 @@ def test_cli_respects_limit_and_writes_failure_log(tmp_path: Path, monkeypatch):
     result = runner.invoke(
         app,
         [
-            "news",
+            "flicks",
             "--from",
             "2026-11-01",
             "--to",
@@ -99,7 +99,7 @@ def test_cli_respects_limit_and_writes_failure_log(tmp_path: Path, monkeypatch):
     )
     assert result.exit_code == 0
     assert seen_ids == ["p1", "p2"]
-    fail_logs = list((tmp_path / "news").glob("failed-*.log"))
+    fail_logs = list((tmp_path / "flicks").glob("failed-*.log"))
     assert len(fail_logs) == 1
     log_text = fail_logs[0].read_text(encoding="utf-8")
     assert "p2" in log_text
@@ -112,7 +112,7 @@ def test_cli_fails_fast_when_ffmpeg_missing(tmp_path: Path, monkeypatch):
         "redditrip.cli.find_ffmpeg",
         lambda *a, **kw: (_ for _ in ()).throw(FfmpegNotFoundError("ffmpeg not found")),
     )
-    result = runner.invoke(app, ["news", "--from", "2026-11-01", "--output", str(tmp_path)])
+    result = runner.invoke(app, ["flicks", "--from", "2026-11-01", "--output", str(tmp_path)])
     assert result.exit_code == 1
     assert "ffmpeg" in result.output.lower()
 
@@ -127,14 +127,14 @@ def test_cli_invalid_inputs_exit_with_code_2(tmp_path: Path, monkeypatch):
 
     bad_range = runner.invoke(
         app,
-        ["news", "--from", "2026-11-28", "--to", "2026-11-01", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-28", "--to", "2026-11-01", "--output", str(tmp_path)],
     )
     assert bad_range.exit_code == 2
 
     bad_cookies = runner.invoke(
         app,
         [
-            "news",
+            "flicks",
             "--from",
             "2026-11-01",
             "--cookies",
@@ -148,12 +148,12 @@ def test_cli_invalid_inputs_exit_with_code_2(tmp_path: Path, monkeypatch):
 
     bad_limit = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--limit", "0", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-01", "--limit", "0", "--output", str(tmp_path)],
     )
     assert bad_limit.exit_code == 2
 
     with pytest.raises(InputValidationError):
-        run_download("news", "2026-11-01", output=tmp_path, source="bogus")
+        run_download("flicks", "2026-11-01", output=tmp_path, source="bogus")
 
 
 def test_cli_keyboard_interrupt_prints_partial_summary_and_exits_130(tmp_path: Path, monkeypatch):
@@ -178,12 +178,12 @@ def test_cli_keyboard_interrupt_prints_partial_summary_and_exits_130(tmp_path: P
 
     result = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path)],
     )
     assert result.exit_code == 130
     assert "interrupt" in result.output.lower() or "ctrl+c" in result.output.lower()
     assert "Summary" in result.output
-    assert not list((tmp_path / "news").glob("failed-*.log"))
+    assert not list((tmp_path / "flicks").glob("failed-*.log"))
 
 
 def test_cli_wires_allow_domain_source_cookies_skip_silent_and_dotenv(tmp_path: Path, monkeypatch):
@@ -254,7 +254,7 @@ def test_cli_wires_allow_domain_source_cookies_skip_silent_and_dotenv(tmp_path: 
     cookies_file.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
 
     summary = run_download(
-        subreddit="r/News",
+        subreddit="r/Flicks",
         from_date="2026-11-01",
         to_date="2026-11-28",
         output=tmp_path / "out",
@@ -265,7 +265,7 @@ def test_cli_wires_allow_domain_source_cookies_skip_silent_and_dotenv(tmp_path: 
         verbose=True,
     )
 
-    assert captured_discover["subreddit"] == "news"
+    assert captured_discover["subreddit"] == "flicks"
     assert captured_discover["source"] == "reddit"
     assert captured_discover["reddit_client"].credentials is not None
     assert captured_discover["reddit_client"].credentials.username == "throwaway"
@@ -286,7 +286,7 @@ def test_cli_wires_allow_domain_source_cookies_skip_silent_and_dotenv(tmp_path: 
 
 
 def test_cli_verbose_preserves_bracketed_post_id_and_dry_run_checks_existing(tmp_path: Path, monkeypatch):
-    sub_dir = tmp_path / "news"
+    sub_dir = tmp_path / "flicks"
     sub_dir.mkdir(parents=True)
     (sub_dir / "2026-11-15 - Already [p1].mp4").write_bytes(b"mp4")
 
@@ -300,7 +300,7 @@ def test_cli_verbose_preserves_bracketed_post_id_and_dry_run_checks_existing(tmp
     result = runner.invoke(
         app,
         [
-            "news",
+            "flicks",
             "--from",
             "2026-11-01",
             "--to",
@@ -338,16 +338,16 @@ def test_cli_keyboard_interrupt_after_failure_writes_failure_log(tmp_path: Path,
 
     result = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path)],
     )
     assert result.exit_code == 130
-    fail_logs = list((tmp_path / "news").glob("failed-*.log"))
+    fail_logs = list((tmp_path / "flicks").glob("failed-*.log"))
     assert len(fail_logs) == 1
     assert "HTTP 500" in fail_logs[0].read_text(encoding="utf-8")
 
 
 def test_cli_prints_archive_and_discovery_warnings_and_album_progress(tmp_path: Path, monkeypatch):
-    sub_dir = tmp_path / "news"
+    sub_dir = tmp_path / "flicks"
     sub_dir.mkdir(parents=True)
     (sub_dir / ARCHIVE_FILENAME).write_text("{corrupt", encoding="utf-8")
 
@@ -379,7 +379,7 @@ def test_cli_prints_archive_and_discovery_warnings_and_album_progress(tmp_path: 
 
     result = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path)],
     )
     assert result.exit_code == 0
     assert "Live supplement hit 1,000-post cap." in result.output
@@ -396,7 +396,7 @@ def test_cli_discovery_failure_exits_cleanly(tmp_path: Path, monkeypatch):
     )
     result = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-01", "--output", str(tmp_path)],
     )
     assert result.exit_code == 1
     assert "arctic shift unreachable" in result.output.lower()
@@ -417,7 +417,7 @@ def test_cli_runtime_value_error_and_json_decode_error_exit_with_code_1(tmp_path
     )
     result = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--output", str(tmp_path)],
+        ["flicks", "--from", "2026-11-01", "--output", str(tmp_path)],
     )
     assert result.exit_code == 1
     assert "Error:" in result.output
@@ -431,14 +431,14 @@ def test_cli_dry_run_hides_target_url_unless_verbose(tmp_path: Path, monkeypatch
 
     compact = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path), "--dry-run"],
+        ["flicks", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path), "--dry-run"],
     )
     assert compact.exit_code == 0
     assert "uniqueclipname" not in compact.output
 
     verbose = runner.invoke(
         app,
-        ["news", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path), "--dry-run", "--verbose"],
+        ["flicks", "--from", "2026-11-01", "--to", "2026-11-28", "--output", str(tmp_path), "--dry-run", "--verbose"],
     )
     assert verbose.exit_code == 0
     assert "https://www.redgifs.com/watch/uniqueclipname" in verbose.output
@@ -462,7 +462,7 @@ def test_cli_wires_cookies_from_browser(tmp_path: Path, monkeypatch):
     result = runner.invoke(
         app,
         [
-            "news",
+            "flicks",
             "--from", "2026-11-01",
             "--to", "2026-11-28",
             "--output", str(tmp_path),

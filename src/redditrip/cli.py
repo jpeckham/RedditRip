@@ -494,7 +494,7 @@ def run_download(
 def main(
     subreddit: str = typer.Argument(
         ...,
-        help="Subreddit URL (e.g. https://www.reddit.com/r/news/), r/<name>, or name.",
+        help="Subreddit URL (e.g. https://www.reddit.com/r/flicks/), r/<name>, or name.",
     ),
     from_date: str = typer.Option(
         ...,

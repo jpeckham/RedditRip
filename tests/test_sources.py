@@ -15,10 +15,10 @@ from redditrip.sources import (
 def _raw_post(pid: str, ts: int, *, stickied: bool = False) -> dict:
     return {
         "id": pid,
-        "subreddit": "news",
+        "subreddit": "flicks",
         "title": f"Post {pid}",
         "created_utc": ts,
-        "permalink": f"/r/news/comments/{pid}/post/",
+        "permalink": f"/r/flicks/comments/{pid}/post/",
         "url": f"https://www.redgifs.com/watch/{pid}",
         "stickied": stickied,
     }
@@ -35,7 +35,7 @@ def test_arctic_shift_paginates_dedups_same_second_and_avoids_infinite_loop():
             httpx.Response(200, json={"data": [_raw_post("b1", 1500)]}),
         ]
     )
-    posts = ArcticShiftClient(delay_seconds=0).fetch_posts("news", dr)
+    posts = ArcticShiftClient(delay_seconds=0).fetch_posts("flicks", dr)
     assert len(posts) == 101
     assert posts[-1].post_id == "b1"
     assert route.call_count == 3
@@ -50,7 +50,7 @@ def test_arctic_shift_retries_429():
             httpx.Response(200, json={"data": [_raw_post("p1", 1200)]}),
         ]
     )
-    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("news", dr)
+    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("flicks", dr)
     assert [p.post_id for p in posts] == ["p1"]
 
 
@@ -74,7 +74,7 @@ def test_arctic_shift_filters_strict_bounds_and_retries_transport_and_5xx():
             ),
         ]
     )
-    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("news", dr)
+    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("flicks", dr)
     assert [p.post_id for p in posts] == ["at_start", "at_end"]
     assert all(isinstance(p.created_utc, int) for p in posts)
 
@@ -86,14 +86,14 @@ def test_arctic_shift_does_not_retry_404():
         return_value=httpx.Response(404)
     )
     with pytest.raises(httpx.HTTPStatusError):
-        ArcticShiftClient(delay_seconds=0, max_retries=3).fetch_posts("news", dr)
+        ArcticShiftClient(delay_seconds=0, max_retries=3).fetch_posts("flicks", dr)
     assert route.call_count == 1
 
 
 @respx.mock
 def test_reddit_live_ignores_stickied_old_post_and_warns_if_capped():
     dr = DateRange(1000, 2000, "start", "end")
-    respx.get("https://www.reddit.com/r/news/new.json").mock(
+    respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         side_effect=[
             httpx.Response(
                 200,
@@ -110,7 +110,7 @@ def test_reddit_live_ignores_stickied_old_post_and_warns_if_capped():
             ),
         ]
     )
-    res = RedditLiveClient(delay_seconds=0).fetch_posts("news", dr)
+    res = RedditLiveClient(delay_seconds=0).fetch_posts("flicks", dr)
     assert [p.post_id for p in res.posts] == ["still_newer_than_start", "in_range"]
     assert any("1,000" in w or "cap" in w.lower() or "earliest" in w.lower() for w in res.warnings)
 
@@ -118,7 +118,7 @@ def test_reddit_live_ignores_stickied_old_post_and_warns_if_capped():
 @respx.mock
 def test_reddit_live_paginates_until_past_start_without_cap_warning():
     dr = DateRange(1000, 2000, "start", "end")
-    route = respx.get("https://www.reddit.com/r/news/new.json").mock(
+    route = respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         side_effect=[
             httpx.Response(
                 200,
@@ -146,7 +146,7 @@ def test_reddit_live_paginates_until_past_start_without_cap_warning():
             ),
         ]
     )
-    res = RedditLiveClient(delay_seconds=0).fetch_posts("news", dr)
+    res = RedditLiveClient(delay_seconds=0).fetch_posts("flicks", dr)
     assert [p.post_id for p in res.posts] == ["p1", "p2"]
     assert res.warnings == []
     assert route.call_count == 2
@@ -159,7 +159,7 @@ def test_reddit_live_oauth_script_password_grant():
     respx.post("https://www.reddit.com/api/v1/access_token").mock(
         return_value=httpx.Response(200, json={"access_token": "tok123", "token_type": "bearer"})
     )
-    oauth_route = respx.get("https://oauth.reddit.com/r/news/new").mock(
+    oauth_route = respx.get("https://oauth.reddit.com/r/flicks/new").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -174,7 +174,7 @@ def test_reddit_live_oauth_script_password_grant():
         )
     )
     res = RedditLiveClient(credentials=creds, delay_seconds=0).fetch_posts(
-        "news", DateRange(1000, 2000, "s", "e")
+        "flicks", DateRange(1000, 2000, "s", "e")
     )
     assert [p.post_id for p in res.posts] == ["p2"]
     assert res.warnings == []
@@ -188,11 +188,11 @@ def test_discover_posts_auto_supplements_recent_and_survives_live_failure():
     respx.get("https://arctic-shift.photon-reddit.com/api/posts/search").mock(
         return_value=httpx.Response(200, json={"data": [_raw_post("p1", now - 3600)]})
     )
-    respx.get("https://www.reddit.com/r/news/new.json").mock(
+    respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         return_value=httpx.Response(403)
     )
     res = discover_posts(
-        "news",
+        "flicks",
         dr,
         source="auto",
         now_utc=now,
@@ -210,11 +210,11 @@ def test_discover_posts_auto_merges_and_skips_live_for_old_ranges():
     respx.get("https://arctic-shift.photon-reddit.com/api/posts/search").mock(
         return_value=httpx.Response(200, json={"data": [_raw_post("old1", 150_000)]})
     )
-    live_route = respx.get("https://www.reddit.com/r/news/new.json").mock(
+    live_route = respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         return_value=httpx.Response(500)
     )
     res_old = discover_posts(
-        "news",
+        "flicks",
         old_dr,
         source="auto",
         now_utc=now,
@@ -230,7 +230,7 @@ def test_discover_posts_auto_merges_and_skips_live_for_old_ranges():
     respx.get("https://arctic-shift.photon-reddit.com/api/posts/search").mock(
         return_value=httpx.Response(200, json={"data": [_raw_post("p1", now - 2000)]})
     )
-    respx.get("https://www.reddit.com/r/news/new.json").mock(
+    respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -246,7 +246,7 @@ def test_discover_posts_auto_merges_and_skips_live_for_old_ranges():
         )
     )
     res_recent = discover_posts(
-        "news",
+        "flicks",
         recent_dr,
         source="auto",
         now_utc=now,
@@ -264,7 +264,7 @@ def test_discover_posts_auto_falls_back_to_live_when_arctic_shift_fails():
     respx.get("https://arctic-shift.photon-reddit.com/api/posts/search").mock(
         return_value=httpx.Response(502)
     )
-    respx.get("https://www.reddit.com/r/news/new.json").mock(
+    respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -279,7 +279,7 @@ def test_discover_posts_auto_falls_back_to_live_when_arctic_shift_fails():
         )
     )
     res = discover_posts(
-        "news",
+        "flicks",
         dr,
         source="auto",
         now_utc=now,
@@ -300,7 +300,7 @@ def test_arctic_shift_retries_transient_422():
             httpx.Response(200, json={"data": [_raw_post("p1", 1200)]}),
         ]
     )
-    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("news", dr)
+    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("flicks", dr)
     assert [p.post_id for p in posts] == ["p1"]
     assert route.call_count == 2
 
@@ -311,7 +311,7 @@ def test_discover_posts_explicit_sources():
     as_route = respx.get("https://arctic-shift.photon-reddit.com/api/posts/search").mock(
         return_value=httpx.Response(200, json={"data": [_raw_post("a1", 1200)]})
     )
-    rd_route = respx.get("https://www.reddit.com/r/news/new.json").mock(
+    rd_route = respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         return_value=httpx.Response(
             200,
             json={
@@ -327,7 +327,7 @@ def test_discover_posts_explicit_sources():
     )
 
     as_res = discover_posts(
-        "news",
+        "flicks",
         dr,
         source="arctic-shift",
         arctic_client=ArcticShiftClient(delay_seconds=0),
@@ -338,7 +338,7 @@ def test_discover_posts_explicit_sources():
     assert rd_route.call_count == 0
 
     rd_res = discover_posts(
-        "news",
+        "flicks",
         dr,
         source="reddit",
         arctic_client=ArcticShiftClient(delay_seconds=0),

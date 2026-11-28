@@ -40,7 +40,7 @@ uv tool install .
 Discover and classify posts against the allowlist without downloading files or contacting media hosts:
 
 ```powershell
-uv run redditrip https://www.reddit.com/r/news/ --from 2026-11-01 --to 2026-11-28 --dry-run
+uv run redditrip https://www.reddit.com/r/flicks/ --from 2026-11-01 --to 2026-11-28 --dry-run
 ```
 
 ### 2. Download a Date Range (`--from` / `--to`)
@@ -48,7 +48,7 @@ uv run redditrip https://www.reddit.com/r/news/ --from 2026-11-01 --to 2026-11-2
 Dates use your machine's **local timezone** (`00:00:00` on `--from` through `23:59:59` on `--to`; `--to` defaults to today). Full ISO-8601 timestamps with offsets are also accepted.
 
 ```powershell
-uv run redditrip news --from 2026-11-01 --to 2026-11-28 -o .\downloads
+uv run redditrip flicks --from 2026-11-01 --to 2026-11-28 -o .\downloads
 ```
 
 ### 3. Allow Additional External Domains (`--allow-domain`)
@@ -56,7 +56,7 @@ uv run redditrip news --from 2026-11-01 --to 2026-11-28 -o .\downloads
 Repeatable flag to extend the default allowlist for a run:
 
 ```powershell
-uv run redditrip r/news --from 2026-11-01 --allow-domain examplevideo.com --allow-domain cdn.example.net
+uv run redditrip r/flicks --from 2026-11-01 --allow-domain examplevideo.com --allow-domain cdn.example.net
 ```
 
 ### 4. Skip Silent / Audio-less Clips (`--skip-silent`)
@@ -64,15 +64,15 @@ uv run redditrip r/news --from 2026-11-01 --allow-domain examplevideo.com --allo
 By default, silent GIFs/clips are kept. Pass `--skip-silent` to skip videos without an audio track (and leave them unmarked in the archive so a later run without `--skip-silent` can still fetch them):
 
 ```powershell
-uv run redditrip news --from 2026-11-01 --skip-silent
+uv run redditrip flicks --from 2026-11-01 --skip-silent
 ```
 
 ### 5. Test a Small Batch (`--limit`) or Override Source / FFmpeg / Cookies
 
 ```powershell
-uv run redditrip news --from 2026-11-01 --limit 5 --verbose
-uv run redditrip news --from 2026-11-26 --source reddit --cookies .\cookies.txt
-uv run redditrip news --from 2026-11-01 --ffmpeg-location C:\ffmpeg\bin
+uv run redditrip flicks --from 2026-11-01 --limit 5 --verbose
+uv run redditrip flicks --from 2026-11-26 --source reddit --cookies .\cookies.txt
+uv run redditrip flicks --from 2026-11-01 --ffmpeg-location C:\ffmpeg\bin
 ```
 
 ## CLI Options Reference

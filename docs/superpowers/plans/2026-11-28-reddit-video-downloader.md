@@ -103,19 +103,19 @@ from redditrip.parsing import (
 CST = timezone(timedelta(hours=-6))
 
 @pytest.mark.parametrize("raw,expected", [
-    ("https://www.reddit.com/r/news/", "news"),
-    ("https://old.reddit.com/r/News/new/?sort=new", "news"),
+    ("https://www.reddit.com/r/flicks/", "flicks"),
+    ("https://old.reddit.com/r/Flicks/new/?sort=new", "flicks"),
     ("http://reddit.com/r/Test_Sub_123/top", "test_sub_123"),
-    ("r/news", "news"),
-    ("/r/news/", "news"),
-    ("news", "news"),
+    ("r/flicks", "flicks"),
+    ("/r/flicks/", "flicks"),
+    ("flicks", "flicks"),
 ])
 def test_parse_subreddit_valid(raw, expected):
     assert parse_subreddit(raw) == expected
 
 @pytest.mark.parametrize("raw", [
     "",
-    "https://example.com/r/news",
+    "https://example.com/r/flicks",
     "https://www.reddit.com/u/someuser/",
     "https://www.reddit.com/",
     "a",
@@ -207,10 +207,10 @@ from redditrip.models import RedditPost
 def _post(raw: dict, post_id: str = "p1", title: str = "Title") -> RedditPost:
     return RedditPost(
         post_id=post_id,
-        subreddit="news",
+        subreddit="flicks",
         title=title,
         created_utc=1763000000,
-        permalink=f"/r/news/comments/{post_id}/title/",
+        permalink=f"/r/flicks/comments/{post_id}/title/",
         raw=raw,
     )
 
@@ -246,7 +246,7 @@ def test_native_vreddit_prefers_dash_then_hls_then_permalink_and_unescapes():
     assert res.target is not None
     assert res.target.is_native_video is True
     assert res.target.url == "https://v.redd.it/vid123/DASHPlaylist.mpd?a=1&b=2"
-    assert res.target.fallback_url == "https://www.reddit.com/r/news/comments/p1/title/"
+    assert res.target.fallback_url == "https://www.reddit.com/r/flicks/comments/p1/title/"
 
     p_hls = _post({
         "is_video": True,
@@ -256,7 +256,7 @@ def test_native_vreddit_prefers_dash_then_hls_then_permalink_and_unescapes():
     assert classify_post(p_hls).target.url == "https://v.redd.it/vid456/HLSPlaylist.m3u8?x=1&y=2"
 
     p_no_manifest = _post({"is_video": True, "url": "https://v.redd.it/vid789"})
-    assert classify_post(p_no_manifest).target.url == "https://www.reddit.com/r/news/comments/p1/title/"
+    assert classify_post(p_no_manifest).target.url == "https://www.reddit.com/r/flicks/comments/p1/title/"
 
 def test_allowlisted_hosts_direct_video_and_extra_domains():
     for url in [
@@ -356,10 +356,10 @@ from redditrip.sources import (
 def _raw_post(pid: str, ts: int, *, stickied: bool = False) -> dict:
     return {
         "id": pid,
-        "subreddit": "news",
+        "subreddit": "flicks",
         "title": f"Post {pid}",
         "created_utc": ts,
-        "permalink": f"/r/news/comments/{pid}/post/",
+        "permalink": f"/r/flicks/comments/{pid}/post/",
         "url": f"https://www.redgifs.com/watch/{pid}",
         "stickied": stickied,
     }
@@ -375,7 +375,7 @@ def test_arctic_shift_paginates_dedups_same_second_and_avoids_infinite_loop():
             httpx.Response(200, json={"data": [_raw_post("b1", 1500)]}),
         ]
     )
-    posts = ArcticShiftClient(delay_seconds=0).fetch_posts("news", dr)
+    posts = ArcticShiftClient(delay_seconds=0).fetch_posts("flicks", dr)
     assert len(posts) == 101
     assert posts[-1].post_id == "b1"
     assert route.call_count == 3
@@ -389,13 +389,13 @@ def test_arctic_shift_retries_429():
             httpx.Response(200, json={"data": [_raw_post("p1", 1200)]}),
         ]
     )
-    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("news", dr)
+    posts = ArcticShiftClient(delay_seconds=0, max_retries=2).fetch_posts("flicks", dr)
     assert [p.post_id for p in posts] == ["p1"]
 
 @respx.mock
 def test_reddit_live_ignores_stickied_old_post_and_warns_if_capped():
     dr = DateRange(1000, 2000, "start", "end")
-    respx.get("https://www.reddit.com/r/news/new.json").mock(
+    respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         side_effect=[
             httpx.Response(200, json={"data": {
                 "after": None,
@@ -407,7 +407,7 @@ def test_reddit_live_ignores_stickied_old_post_and_warns_if_capped():
             }}),
         ]
     )
-    res = RedditLiveClient(delay_seconds=0).fetch_posts("news", dr)
+    res = RedditLiveClient(delay_seconds=0).fetch_posts("flicks", dr)
     assert [p.post_id for p in res.posts] == ["still_newer_than_start", "in_range"]
     assert any("1,000" in w or "cap" in w.lower() or "earliest" in w.lower() for w in res.warnings)
 
@@ -417,7 +417,7 @@ def test_reddit_live_oauth_script_password_grant():
     respx.post("https://www.reddit.com/api/v1/access_token").mock(
         return_value=httpx.Response(200, json={"access_token": "tok123", "token_type": "bearer"})
     )
-    oauth_route = respx.get("https://oauth.reddit.com/r/news/new").mock(
+    oauth_route = respx.get("https://oauth.reddit.com/r/flicks/new").mock(
         return_value=httpx.Response(200, json={"data": {
             "after": None,
             "children": [
@@ -426,7 +426,7 @@ def test_reddit_live_oauth_script_password_grant():
             ],
         }})
     )
-    res = RedditLiveClient(credentials=creds, delay_seconds=0).fetch_posts("news", DateRange(1000, 2000, "s", "e"))
+    res = RedditLiveClient(credentials=creds, delay_seconds=0).fetch_posts("flicks", DateRange(1000, 2000, "s", "e"))
     assert [p.post_id for p in res.posts] == ["p2"]
     assert res.warnings == []
     assert oauth_route.calls[0].request.headers["Authorization"] == "bearer tok123"
@@ -438,11 +438,11 @@ def test_discover_posts_auto_supplements_recent_and_survives_live_failure():
     respx.get("https://arctic-shift.photon-reddit.com/api/posts/search").mock(
         return_value=httpx.Response(200, json={"data": [_raw_post("p1", now - 3600)]})
     )
-    respx.get("https://www.reddit.com/r/news/new.json").mock(
+    respx.get("https://www.reddit.com/r/flicks/new.json").mock(
         return_value=httpx.Response(403)
     )
     res = discover_posts(
-        "news",
+        "flicks",
         dr,
         source="auto",
         now_utc=now,
@@ -631,7 +631,7 @@ class FakeYDL:
         return info
 
 def _target(url: str, post_id: str = "p1", fallback: str | None = None, native: bool = False) -> MediaTarget:
-    post = RedditPost(post_id, "news", "Great Clip", 1763164800, f"/r/news/comments/{post_id}/x/", {})
+    post = RedditPost(post_id, "flicks", "Great Clip", 1763164800, f"/r/flicks/comments/{post_id}/x/", {})
     return MediaTarget(post=post, url=url, fallback_url=fallback, host="redgifs.com", is_native_video=native)
 
 def test_find_ffmpeg_missing_raises(tmp_path: Path, monkeypatch):
@@ -707,7 +707,7 @@ def test_download_album_filters_images_and_resumes_partial(tmp_path: Path):
 
 def test_native_vreddit_falls_back_to_permalink_and_skip_silent(tmp_path: Path):
     dash = "https://v.redd.it/abc/DASHPlaylist.mpd"
-    perma = "https://www.reddit.com/r/news/comments/p9/x/"
+    perma = "https://www.reddit.com/r/flicks/comments/p9/x/"
     responses = {perma: {"id": "p9", "ext": "mp4", "acodec": "none", "vcodec": "h264"}}
     dl = VideoDownloader(
         Path("ffmpeg"), download_delay=0, tz=timezone.utc,
@@ -803,7 +803,7 @@ from redditrip.sources import DiscoveryResult
 runner = CliRunner()
 
 def _post(pid: str, url: str) -> RedditPost:
-    return RedditPost(pid, "news", f"Title {pid}", 1763164800, f"/r/news/comments/{pid}/t/", {"url": url})
+    return RedditPost(pid, "flicks", f"Title {pid}", 1763164800, f"/r/flicks/comments/{pid}/t/", {"url": url})
 
 def test_cli_dry_run_does_not_download_and_respects_allowlist(tmp_path: Path, monkeypatch):
     posts = [
@@ -815,7 +815,7 @@ def test_cli_dry_run_does_not_download_and_respects_allowlist(tmp_path: Path, mo
     monkeypatch.setattr("redditrip.cli.find_ffmpeg", lambda *a, **kw: Path("C:/ffmpeg/bin/ffmpeg.exe"))
 
     result = runner.invoke(app, [
-        "https://www.reddit.com/r/news/",
+        "https://www.reddit.com/r/flicks/",
         "--from", "2026-11-01",
         "--to", "2026-11-28",
         "--output", str(tmp_path),
@@ -823,7 +823,7 @@ def test_cli_dry_run_does_not_download_and_respects_allowlist(tmp_path: Path, mo
     ])
     assert result.exit_code == 0
     assert "p1" in result.stdout
-    assert not list((tmp_path / "news").glob("*.mp4")) if (tmp_path / "news").exists() else True
+    assert not list((tmp_path / "flicks").glob("*.mp4")) if (tmp_path / "flicks").exists() else True
 
 def test_cli_respects_limit_and_writes_failure_log(tmp_path: Path, monkeypatch):
     posts = [
@@ -848,7 +848,7 @@ def test_cli_respects_limit_and_writes_failure_log(tmp_path: Path, monkeypatch):
     monkeypatch.setattr("redditrip.cli.VideoDownloader", FakeDownloader)
 
     result = runner.invoke(app, [
-        "news",
+        "flicks",
         "--from", "2026-11-01",
         "--to", "2026-11-28",
         "--output", str(tmp_path),
@@ -856,14 +856,14 @@ def test_cli_respects_limit_and_writes_failure_log(tmp_path: Path, monkeypatch):
     ])
     assert result.exit_code == 0
     assert seen_ids == ["p1", "p2"]
-    fail_logs = list((tmp_path / "news").glob("failed-*.log"))
+    fail_logs = list((tmp_path / "flicks").glob("failed-*.log"))
     assert len(fail_logs) == 1
     assert "HTTP 410 Gone" in fail_logs[0].read_text(encoding="utf-8")
 
 def test_cli_fails_fast_when_ffmpeg_missing(tmp_path: Path, monkeypatch):
     from redditrip.downloader import FfmpegNotFoundError
     monkeypatch.setattr("redditrip.cli.find_ffmpeg", lambda *a, **kw: (_ for _ in ()).throw(FfmpegNotFoundError("ffmpeg not found")))
-    result = runner.invoke(app, ["news", "--from", "2026-11-01", "--output", str(tmp_path)])
+    result = runner.invoke(app, ["flicks", "--from", "2026-11-01", "--output", str(tmp_path)])
     assert result.exit_code != 0
     assert "ffmpeg" in result.output.lower()
 ```

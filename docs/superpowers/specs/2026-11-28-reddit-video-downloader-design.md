@@ -8,7 +8,7 @@
 
 ## 1. Intent & Why
 
-The user wants a local console application (`RedditRip`) that takes a Reddit subreddit URL (for example, `https://www.reddit.com/r/news/`) and a date range, finds every video post in that window, and downloads each video **with its audio** into an organized local folder for easy offline watching.
+The user wants a local console application (`RedditRip`) that takes a Reddit subreddit URL (for example, `https://www.reddit.com/r/flicks/`) and a date range, finds every video post in that window, and downloads each video **with its audio** into an organized local folder for easy offline watching.
 
 The user expects to typically pull date ranges spanning a couple of weeks to a couple of months. They want to avoid putting their personal Reddit account at risk of rate-limit flags or bans, though they are willing to create a dedicated throwaway account if live Reddit authentication is ever required.
 
@@ -17,7 +17,7 @@ The user expects to typically pull date ranges spanning a couple of weeks to a c
 ## 2. Goals, Non-Goals, and Anti-Goals
 
 ### Goals
-- Accept a subreddit URL (or subreddit name like `r/news` / `news`) and a date range from the command line.
+- Accept a subreddit URL (or subreddit name like `r/flicks` / `flicks`) and a date range from the command line.
 - Discover all posts in that subreddit within the date range, including multi-month ranges on active subreddits that exceed Reddit's ~1,000-post live listing cap.
 - Download each video post **with audio** whenever the source actually has audio:
   - Prefer direct external media URLs from a curated allowlist of common Reddit video hosts (RedGifs, Imgur video/gifv/albums, Streamable, Erome, direct `.mp4`/`.webm`) rather than Reddit's silent re-encoded previews.
@@ -95,7 +95,7 @@ Same Arctic Shift + optional live-Reddit architecture as Approach 1, implemented
 Runnable via `uv run redditrip ...` (and installable via `uv tool install .`).
 
 - **Inputs (user-requested):**
-  - Subreddit URL or identifier (positional): accepts full URLs (`https://www.reddit.com/r/news/`, `https://old.reddit.com/r/news/new/`), `r/news`, or `news`.
+  - Subreddit URL or identifier (positional): accepts full URLs (`https://www.reddit.com/r/flicks/`, `https://old.reddit.com/r/flicks/new/`), `r/flicks`, or `flicks`.
   - Date range: `--from YYYY-MM-DD` (required) and `--to YYYY-MM-DD` (optional; defaults to today).
 - **Timezone & date interpretation *(agent call)*:**
   - `--from`, `--to`, default "today", and filename `YYYY-MM-DD` prefixes all use the **machine's local timezone** (inclusive of the full calendar day: `00:00:00` local on `--from` through `23:59:59` local on `--to`), converting to UTC epoch timestamps under the hood when querying Arctic Shift and Reddit. Full ISO-8601 timestamps with explicit offsets are also accepted if provided.
